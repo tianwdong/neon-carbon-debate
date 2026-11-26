@@ -1,45 +1,66 @@
-# Neon vs Carbon Debate Skill (`neon-carbon-debate`)
+# Two-Flagship Adversarial Debate Skill (`neon-carbon-debate`)
 
 [简体中文](README.zh-CN.md)
 
 [![Validate Skill](https://github.com/tianwdong/neon-carbon-debate/actions/workflows/validate.yml/badge.svg)](https://github.com/tianwdong/neon-carbon-debate/actions/workflows/validate.yml)
 
-A general-purpose, host-orchestrated **two-model adversarial debate Agent Skill** (`SKILL.md`). Instead of letting a single LLM agree with an existing draft or settle on lukewarm middle-ground consensus, the active orchestrator runs two isolated rounds of read-only debate between `gemini-4-neon` (`thought_level: high`) and `gemini-4-carbon` (`thought_level: high`), cross-feeds unredacted responses, fact-checks new claims directly, and delivers a five-part decision brief.
+A universal, model-agnostic **two-flagship adversarial debate Agent Skill** (`SKILL.md`). Instead of letting a single LLM agree with an existing draft or settle on lukewarm middle-ground consensus, the active host orchestrator runs up to two isolated read-only rounds between any two **evenly matched flagship models**, cross-feeds unredacted responses, fact-checks new claims directly, and delivers a five-part decision brief.
 
 > [!IMPORTANT]
-> This is an independent community skill. It is not affiliated with, sponsored by, or endorsed by Google, T3 Code, or any AI provider. Model IDs and subagent delegation APIs assume a compatible T3 Code / Antigravity runtime; adapt model identifiers if running on another host.
+> **Origin & Compatibility**: `neon-carbon-debate` originated from pairing `gemini-4-neon (high)` vs `gemini-4-carbon (high)` on Antigravity / T3 Code, and works out of the box with **any two evenly matched flagship models on any multi-agent host** (Claude Code, Codex CLI, T3 Code, Cursor, OpenCode, etc.). This is an independent community skill, not affiliated with or endorsed by Google, OpenAI, Anthropic, or T3 Code.
 
 ## Why Use This Protocol
 
-- **Anti-Sycophancy by Structure**: Round 1 runs in total isolation (`delegate_task`, `mode: "async"`); agents must explicitly tag `CONVERGED`, `SHIFTED`, or `MAINTAINING_DISSENT` and cannot abandon a stance without citing new evidence or a counter-example.
-- **Steelman Before Attack**: Neither side may attack a strawman; each rebuttal first restates the opponent's strongest valid premise in 1–2 sentences.
-- **Atomic Rebuttals + Pre-Mortem**: Attacks use `Claim -> Flaw Type -> Counter` across five constrained flaw classes, plus 6–12 month **Pre-Mortem** failure analysis and **Inversion** checks.
-- **Double Crux & Hard Stop**: Round 2 compresses debate to **1–2 load-bearing unverified assumptions (Double Crux)** with falsifiable overturn thresholds and caps rounds at 2 by default.
-- **Mandatory Fact-Check Gate**: Before writing the final verdict, the host orchestrator independently verifies newly asserted code paths, configs, live behavior, or external rules and overrides false positives.
+- **Anti-Sycophancy by Structure**: Round 1 runs in complete isolation; debaters explicitly tag `CONVERGED`, `SHIFTED`, or `MAINTAINING_DISSENT` and cannot abandon a stance without citing new evidence or a counter-example.
+- **Three-Tier Flagship Parity Gate**: Enforces balanced flagship pairs at top reasoning effort, falls back cleanly to dual isolated sessions of a single flagship (`模式：同旗舰双隔离`), and **hard-blocks** silent downgrades to `mini`/`flash`/`haiku`/`lite` models or single-context roleplay.
+- **Steelman + Atomic Rebuttals + Pre-Mortem**: Every counter first Steelmans the opponent's strongest premise in 1–2 sentences, attacks via `Claim -> Flaw Type -> Counter` across five constrained flaw classes, and uses 6–12 month **Pre-Mortem** and **Inversion** checks.
+- **Dual-Mode Round 2 & Hard Stop**: Uses stateful thread continuation when supported, or replays `[Step 0 baseline + own R1 + opponent R1]` into fresh isolated read-only sessions on stateless hosts; compresses to **1–2 Double Crux** assumptions and caps at 2 rounds.
+- **Mandatory Fact-Check Gate**: Before the final verdict, the host orchestrator independently verifies newly asserted file paths, configs, live metrics, or external rules and overrides false positives.
+
+## Model Pairing Guide (No Gemini Required)
+
+Before dispatching, the host selects models in three strict tiers (see [skills/neon-carbon-debate/references/models-and-hosts.md](skills/neon-carbon-debate/references/models-and-hosts.md) for the full `2026-11-26` non-normative snapshot and host execution patterns):
+
+1. **Tier 1 (Preferred)**: Two live, top-tier flagship models at maximum reasoning effort (cross-vendor preferred; same-vendor sibling flagships next).
+2. **Tier 2 (Single-Flagship Fallback)**: If only one flagship is exposed, run two **isolated read-only sessions** of that flagship with orthogonal lenses and label line 1 of the verdict `模式：同旗舰双隔离`.
+3. **Tier 3 (Hard Block)**: If isolated read-only sub-sessions are unavailable, only lightweight (`mini`/`flash`/`haiku`/`lite`) models remain, or top reasoning cannot be matched, abort and report the gap instead of silently downgrading.
+
+| Setup (`2026-11-26` Snapshot) | Debater A | Debater B |
+|---|---|---|
+| **Cross-Vendor Top Tier** | `gpt-6.1-sol` / `gpt-6.2-sol` (`max`/`high`) | `claude-opus-5-5` (`max`) |
+| **Origin Default (Gemini / Antigravity)** | `gemini-4-neon` (`thought_level: high`) | `gemini-4-carbon` (`thought_level: high`) |
+| **OpenAI-Only** | `gpt-6.1-sol` (`max`) | `gpt-6.2-sol` (`high`), or `gpt-6.2-astra` vs `gpt-6-astra` |
+| **Claude-Only** | `claude-opus-5-5` (`max`) | `claude-fable-5-1` (`max`), or dual isolated `claude-opus-5-5` (`max`) |
+| **Multi-Model / Open** | `qwen4-max` (top effort) | `k3.1-pro` or `grok-4.7` (top effort) |
+
+> [!NOTE]
+> Always let your host inspect its **live** model catalog rather than hardcoding stale snapshot IDs. Full parity rules and host templates live in [skills/neon-carbon-debate/references/models-and-hosts.md](skills/neon-carbon-debate/references/models-and-hosts.md).
 
 ## Adaptive Debate Modes (Chosen at Step 0)
 
 | Mode | Best For | Setup |
 |---|---|---|
-| **Blind Independent -> Cross-Attack** | Open-ended problems without a preset draft | Both models design solutions independently in Round 1, then tear into each other's proposals in Round 2. |
-| **Dual-Proposal Confrontation (`A vs B`)** | Two concrete candidate architectures or options | Each model Steelmans one option and stress-tests the other. |
+| **Blind Independent -> Cross-Attack** | Open-ended problems without a preset draft | Both debaters design solutions independently in Round 1, then tear into each other's proposals in Round 2. |
+| **Dual-Proposal Confrontation (`A vs B`)** | Two concrete candidate architectures or options | Each debater Steelmans one option and stress-tests the other. |
 | **Dynamic Tension Axes** | Open trade-off decisions | Host defines the core tension axis (e.g., *full refactor vs minimal patch*, *strictness vs coverage*) and assigns complementary review lenses. |
 | **Advocate vs Pre-Mortem Red Team** | An already drafted plan awaiting sign-off | One side builds the strongest execution case; the other assumes catastrophic failure 6–12 months out and runs Pre-Mortem + Inversion. |
 
 ## Four-Step Orchestration Flow
 
-1. **Step 0 — Ground Facts & Select Mode**: Host verifies real codebase/config/data/rule constraints read-only, separates verified facts from assumptions, and selects 1 of the 4 debate modes.
-2. **Step 1 — Round 1 (Parallel Blind Opening)**: Parallel read-only `delegate_task` (`gemini-4-neon` high vs `gemini-4-carbon` high); each states stance status, core reasoning, and **3 lethal questions** aimed at the other's load-bearing assumptions (≤ 1,200 chars).
-3. **Step 2 — Round 2 (Verbatim Cross-Feed & Convergence)**: Host sends each agent's **unredacted** Round 1 response back via `t3_thread_send` into their original threads; each directly answers the 3 questions, states concessions vs non-negotiable boundaries, extracts **Double Crux**, and converges on actionable guardrails (≤ 1,000 chars, capped at 2 rounds).
-4. **Step 3 — Host Verification & Five-Part Verdict**: Host fact-checks new assertions, then outputs: (1) one-line verdict + original thread links; (2) key corrections & eliminated options; (3) surviving plan & guardrails; (4) Double Crux & minimal validation tests; (5) genuine unresolved forks left to the user.
+1. **Step 0 — Verify Parity, Ground Facts & Pick Mode**: Check user preference (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`) and the host's live model catalog against the Parity gate, separate verified facts from assumptions, and pick 1 of the 4 debate modes.
+2. **Step 1 — Round 1 (Parallel Blind Opening)**: Launch two isolated read-only subagent sessions (`Debater A` and `Debater B`) in parallel; each states stance status, core reasoning, and **3 lethal questions** aimed at the other's load-bearing assumptions (≤ 1,200 chars).
+3. **Step 2 — Round 2 (Dual-Mode Verbatim Cross-Feed)**: On stateful hosts, send each opponent's **unredacted** Round 1 text back to their original threads; on stateless hosts (e.g., one-shot subagents or `codex exec --ephemeral`), launch two fresh isolated read-only sessions injecting `[Step 0 baseline + own R1 + opponent R1]`. Each answers the 3 questions atomically, extracts **Double Crux**, and proposes minimal guardrails (≤ 1,000 chars, capped at 2 rounds).
+4. **Step 3 — Host Verification & Five-Part Verdict**: Host fact-checks new assertions, then outputs: (1) one-line verdict, model config, and session references; (2) key corrections & eliminated options; (3) surviving plan & guardrails; (4) Double Crux & minimal validation tests; (5) genuine unresolved forks left to the user.
 
 ## Installation
 
-### Option 1: Install via `skills` CLI
+### Option 1: Install via `skills` CLI (Zero-Config Ready)
 
 ```bash
 npx skills add tianwdong/neon-carbon-debate
 ```
+
+Works immediately without editing installed skill files (preserving `.skill-lock.json` integrity on upgrades).
 
 ### Option 2: Manual Install for Antigravity / T3 Code / Agents
 
@@ -50,7 +71,20 @@ ln -s ~/.local/share/neon-carbon-debate/skills/neon-carbon-debate ~/.agents/skil
 ln -s ~/.agents/skills/neon-carbon-debate ~/.gemini/config/skills/neon-carbon-debate
 ```
 
-If your host reads skills from `.agents/skills/` inside a project repository, copy or symlink `skills/neon-carbon-debate` there instead.
+If your host reads skills from `.agents/skills/` inside a repository, symlink or copy `skills/neon-carbon-debate` there instead.
+
+## Pinning a Default Pair (Optional, Zero-Mutation)
+
+To skip re-specifying your preferred flagship pair on each debate **without** editing the installed skill folder (which breaks lock hashes and `git pull`), add two lines to your `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
+
+```markdown
+- Default `neon-carbon-debate` pair: Debater A = `<flagship-a>` (`<top-effort>`), Debater B = `<flagship-b>` (`<top-effort>`).
+- Fall back to dual isolated `<flagship-a>` sessions only if the peer model is unavailable; never downgrade to mini/flash/haiku/lite.
+```
+
+Want your current host agent to suggest the two lines from its live catalog first? Copy and paste this read-only prompt:
+
+> Check only your native live model list (do NOT read `.env`, credential stores, or secret files, and do NOT modify any files automatically). Recommend one evenly matched pair of top-tier flagship models (plus single-flagship isolated fallback) for `neon-carbon-debate` following `skills/neon-carbon-debate/references/models-and-hosts.md`, and print only the 2-line config snippet for me to review and paste into `AGENTS.md` / `CLAUDE.md`.
 
 ## When to Trigger (and When Not To)
 
