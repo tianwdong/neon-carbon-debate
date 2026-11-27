@@ -4,17 +4,18 @@
 
 [![Validate Skill](https://github.com/tianwdong/neon-carbon-debate/actions/workflows/validate.yml/badge.svg)](https://github.com/tianwdong/neon-carbon-debate/actions/workflows/validate.yml)
 
-A universal, model-agnostic **two-flagship adversarial debate Agent Skill** (`SKILL.md`). Instead of letting a single LLM agree with an existing draft or settle on lukewarm middle-ground consensus, the active host orchestrator runs up to two isolated read-only rounds between any two **evenly matched flagship models**, cross-feeds unredacted responses, fact-checks new claims directly, and delivers a five-part decision brief.
+A universal, model-agnostic **two-flagship adversarial debate Agent Skill** (`SKILL.md`). Instead of letting a single LLM agree with an existing draft or settle on lukewarm middle-ground consensus, the active host orchestrator runs up to two isolated read-only rounds between any two **evenly matched flagship models**, cross-feeds unredacted responses, fact-checks new claims directly, and delivers a **plain-language five-part decision brief** with a clear A-vs-B decision block.
 
 > [!IMPORTANT]
 > **Origin & Compatibility**: `neon-carbon-debate` originated from pairing `gemini-4-neon (high)` vs `gemini-4-carbon (high)` on Antigravity / T3 Code, and works out of the box with **any two evenly matched flagship models on any multi-agent host** (Claude Code, Codex CLI, T3 Code, Cursor, OpenCode, etc.). This is an independent community skill, not affiliated with or endorsed by Google, OpenAI, Anthropic, or T3 Code.
 
 ## Why Use This Protocol
 
-- **Anti-Sycophancy by Structure**: Round 1 runs in complete isolation; debaters explicitly tag `CONVERGED`, `SHIFTED`, or `MAINTAINING_DISSENT` and cannot abandon a stance without citing new evidence or a counter-example.
+- **Rigorous Internals, Plain-Language Delivery**: Debater prompts keep proven adversarial anchors (`Steelman`, `Pre-Mortem`, `Double Crux`, and stance tags) so reasoning stays sharp, while the host is required to **translate everything into plain human language** (no leaked debate jargon) in its final brief and decision card.
+- **Anti-Sycophancy by Structure**: Round 1 runs in complete isolation; debaters internally tag `CONVERGED`, `SHIFTED`, or `MAINTAINING_DISSENT` and cannot abandon a stance without citing new evidence or a counter-example.
 - **Three-Tier Flagship Parity Gate**: Enforces balanced flagship pairs at top reasoning effort, falls back cleanly to dual isolated sessions of a single flagship (`模式：同旗舰双隔离`), and **hard-blocks** silent downgrades to `mini`/`flash`/`haiku`/`lite` models or single-context roleplay.
-- **Steelman + Atomic Rebuttals + Pre-Mortem**: Every counter first Steelmans the opponent's strongest premise in 1–2 sentences, attacks via `Claim -> Flaw Type -> Counter` across five constrained flaw classes, and uses 6–12 month **Pre-Mortem** and **Inversion** checks.
-- **Dual-Mode Round 2 & Hard Stop**: Uses stateful thread continuation when supported, or replays `[Step 0 baseline + own R1 + opponent R1]` into fresh isolated read-only sessions on stateless hosts; compresses to **1–2 Double Crux** assumptions and caps at 2 rounds.
+- **Steelman + Point-by-Point Rebuttals + Pre-Mortem**: Every counter first restates the opponent's strongest case in 1–2 sentences (Steelman), attacks via `Claim -> Flaw Type -> Evidence / Alternative` across five constrained flaw classes, and uses 6–12 month **Pre-Mortem** failure checks.
+- **Dual-Mode Round 2 & Hard Stop**: Uses stateful thread continuation when supported, or replays `[Step 0 baseline + own R1 + opponent R1]` into fresh isolated read-only sessions on stateless hosts; extracts **1–2 make-or-break assumptions (Double Crux)** and caps at 2 rounds.
 - **Mandatory Fact-Check Gate**: Before the final verdict, the host orchestrator independently verifies newly asserted file paths, configs, live metrics, or external rules and overrides false positives.
 
 ## Model Pairing Guide (No Gemini Required)
@@ -22,7 +23,7 @@ A universal, model-agnostic **two-flagship adversarial debate Agent Skill** (`SK
 Before dispatching, the host selects models in three strict tiers (see [skills/neon-carbon-debate/references/models-and-hosts.md](skills/neon-carbon-debate/references/models-and-hosts.md) for the full `2026-11-26` non-normative snapshot and host execution patterns):
 
 1. **Tier 1 (Preferred)**: Two live, top-tier flagship models at maximum reasoning effort (cross-vendor preferred; same-vendor sibling flagships next).
-2. **Tier 2 (Single-Flagship Fallback)**: If only one flagship is exposed, run two **isolated read-only sessions** of that flagship with orthogonal lenses and label line 1 of the verdict `模式：同旗舰双隔离`.
+2. **Tier 2 (Single-Flagship Fallback)**: If only one flagship is exposed, run two **isolated read-only sessions** of that flagship with complementary, non-overlapping review angles and label line 1 of the verdict `模式：同旗舰双隔离`.
 3. **Tier 3 (Hard Block)**: If isolated read-only sub-sessions are unavailable, only lightweight (`mini`/`flash`/`haiku`/`lite`) models remain, or top reasoning cannot be matched, abort and report the gap instead of silently downgrading.
 
 | Setup (`2026-11-26` Snapshot) | Debater A | Debater B |
@@ -41,16 +42,16 @@ Before dispatching, the host selects models in three strict tiers (see [skills/n
 | Mode | Best For | Setup |
 |---|---|---|
 | **Blind Independent -> Cross-Attack** | Open-ended problems without a preset draft | Both debaters design solutions independently in Round 1, then tear into each other's proposals in Round 2. |
-| **Dual-Proposal Confrontation (`A vs B`)** | Two concrete candidate architectures or options | Each debater Steelmans one option and stress-tests the other. |
-| **Dynamic Tension Axes** | Open trade-off decisions | Host defines the core tension axis (e.g., *full refactor vs minimal patch*, *strictness vs coverage*) and assigns complementary review lenses. |
-| **Advocate vs Pre-Mortem Red Team** | An already drafted plan awaiting sign-off | One side builds the strongest execution case; the other assumes catastrophic failure 6–12 months out and runs Pre-Mortem + Inversion. |
+| **Dual-Proposal Confrontation (`A vs B`)** | Two concrete candidate architectures or options | Each debater makes the strongest case (Steelman) for one option and stress-tests the other. |
+| **Complementary Trade-Off Lenses** | Open trade-off decisions | Host defines the core trade-off axis (e.g., *full refactor vs minimal patch*, *strictness vs coverage*) and assigns complementary review angles. |
+| **Advocate vs Pre-Mortem Red Team** | An already drafted plan awaiting sign-off | One side builds the strongest execution case; the other assumes catastrophic failure 6–12 months out and works backward to find fatal flaws (Pre-Mortem + Inversion). |
 
 ## Four-Step Orchestration Flow
 
 1. **Step 0 — Verify Parity, Ground Facts & Pick Mode**: Check user preference (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`) and the host's live model catalog against the Parity gate, separate verified facts from assumptions, and pick 1 of the 4 debate modes.
-2. **Step 1 — Round 1 (Parallel Blind Opening)**: Launch two isolated read-only subagent sessions (`Debater A` and `Debater B`) in parallel; each states stance status, core reasoning, and **3 lethal questions** aimed at the other's load-bearing assumptions (≤ 1,200 chars).
-3. **Step 2 — Round 2 (Dual-Mode Verbatim Cross-Feed)**: On stateful hosts, send each opponent's **unredacted** Round 1 text back to their original threads; on stateless hosts (e.g., one-shot subagents or `codex exec --ephemeral`), launch two fresh isolated read-only sessions injecting `[Step 0 baseline + own R1 + opponent R1]`. Each answers the 3 questions atomically, extracts **Double Crux**, and proposes minimal guardrails (≤ 1,000 chars, capped at 2 rounds).
-4. **Step 3 — Host Verification & Five-Part Verdict**: Host fact-checks new assertions, then outputs: (1) one-line verdict, model config, and session references; (2) key corrections & eliminated options; (3) surviving plan & guardrails; (4) Double Crux & minimal validation tests; (5) genuine unresolved forks left to the user.
+2. **Step 1 — Round 1 (Parallel Blind Opening)**: Launch two isolated read-only subagent sessions (`Debater A` and `Debater B`) in parallel; each states stance status, core reasoning, and **3 sharpest questions** aimed at the other's critical assumptions (≤ 1,200 chars).
+3. **Step 2 — Round 2 (Dual-Mode Verbatim Cross-Feed)**: On stateful hosts, send each opponent's **unredacted** Round 1 text back to their original threads; on stateless hosts (e.g., one-shot subagents or `codex exec --ephemeral`), launch two fresh isolated read-only sessions injecting `[Step 0 baseline + own R1 + opponent R1]`. Each answers the 3 questions point by point, surfaces **1–2 make-or-break assumptions (Double Crux)**, and proposes minimal guardrails (≤ 1,000 chars, capped at 2 rounds).
+4. **Step 3 — Host Verification & Plain-Language Five-Part Verdict**: Host fact-checks new assertions, translates all internal debate jargon into plain everyday language, and outputs: (1) one-line verdict, model config, and session references; (2) what the debate ruled out and why; (3) recommended plan & guardrails; (4) the 1–2 assumptions to verify first with minimal tests; (5) a 30-second decision card spelling out the exact 1–2 calls for the user, what Option A vs Option B gains and costs, and the host's default recommendation.
 
 ## Installation
 

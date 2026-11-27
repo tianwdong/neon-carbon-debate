@@ -42,12 +42,14 @@ REQUIRED_SKILL_MARKERS = [
     "Double Crux",
     "双盲独立",
     "既定双案攻防",
-    "动态张力双轴",
+    "正反权衡双视角",
     "Step 0",
     "Step 1",
     "Step 2",
     "Step 3",
     "事实纠偏闸门",
+    "全程说人话",
+    "需要你拍板的事",
 ]
 
 PRIVACY_PATTERNS = [
