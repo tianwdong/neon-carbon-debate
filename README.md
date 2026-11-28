@@ -1,22 +1,26 @@
-# Two-Flagship Adversarial Debate Skill (`neon-carbon-debate`)
+# Two-Flagship Debate & Dual-Blind Review Skill (`neon-carbon-debate`)
 
 [简体中文](README.zh-CN.md)
 
 [![Validate Skill](https://github.com/tianwdong/neon-carbon-debate/actions/workflows/validate.yml/badge.svg)](https://github.com/tianwdong/neon-carbon-debate/actions/workflows/validate.yml)
 
-A universal, model-agnostic **two-flagship adversarial debate Agent Skill** (`SKILL.md`). Instead of letting a single LLM agree with an existing draft or settle on lukewarm middle-ground consensus, the active host orchestrator runs up to two isolated read-only rounds between any two **evenly matched flagship models**, cross-feeds unredacted responses, fact-checks new claims directly, and delivers a **plain-language five-part decision brief** with a clear A-vs-B decision block.
+A universal, model-agnostic **two-flagship decision debate & dual-blind review Agent Skill** (`SKILL.md`). At Step 0, the active host orchestrator **automatically routes** each request to the right track:
+
+- **Track A — Adversarial Decision Debate**: When choosing between competing directions, trade-offs, or strategies, two evenly matched flagship models argue independently in Round 1 and cross-attack verbatim in Round 2.
+- **Track B — Dual-Blind Independent Review & Cross-Audit**: When reviewing a single existing proposal, design doc, plan, or PR with no opposite direction, both flagships audit it blind in Round 1 and cross-verify/de-noise each other's findings in Round 2 instead of forcing one side to artificially defend flaws.
+
+Both tracks share the same flagship parity gate, isolated read-only execution, verbatim Round 2 cross-feed, mandatory host fact-checking, and a **plain-language five-part brief**.
 
 > [!IMPORTANT]
 > **Origin & Compatibility**: `neon-carbon-debate` originated from pairing `gemini-4-neon (high)` vs `gemini-4-carbon (high)` on Antigravity / T3 Code, and works out of the box with **any two evenly matched flagship models on any multi-agent host** (Claude Code, Codex CLI, T3 Code, Cursor, OpenCode, etc.). This is an independent community skill, not affiliated with or endorsed by Google, OpenAI, Anthropic, or T3 Code.
 
 ## Why Use This Protocol
 
-- **Rigorous Internals, Plain-Language Delivery**: Debater prompts keep proven adversarial anchors (`Steelman`, `Pre-Mortem`, `Double Crux`, and stance tags) so reasoning stays sharp, while the host is required to **translate everything into plain human language** (no leaked debate jargon) in its final brief and decision card.
-- **Anti-Sycophancy by Structure**: Round 1 runs in complete isolation; debaters internally tag `CONVERGED`, `SHIFTED`, or `MAINTAINING_DISSENT` and cannot abandon a stance without citing new evidence or a counter-example.
-- **Three-Tier Flagship Parity Gate**: Enforces balanced flagship pairs at top reasoning effort, falls back cleanly to dual isolated sessions of a single flagship (`模式：同旗舰双隔离`), and **hard-blocks** silent downgrades to `mini`/`flash`/`haiku`/`lite` models or single-context roleplay.
-- **Steelman + Point-by-Point Rebuttals + Pre-Mortem**: Every counter first restates the opponent's strongest case in 1–2 sentences (Steelman), attacks via `Claim -> Flaw Type -> Evidence / Alternative` across five constrained flaw classes, and uses 6–12 month **Pre-Mortem** failure checks.
-- **Dual-Mode Round 2 & Hard Stop**: Uses stateful thread continuation when supported, or replays `[Step 0 baseline + own R1 + opponent R1]` into fresh isolated read-only sessions on stateless hosts; extracts **1–2 make-or-break assumptions (Double Crux)** and caps at 2 rounds.
-- **Mandatory Fact-Check Gate**: Before the final verdict, the host orchestrator independently verifies newly asserted file paths, configs, live metrics, or external rules and overrides false positives.
+- **Automatic Step 0 Track Routing (Collision-Safe)**: Only explicit requests for head-to-head debate or competing options force Track A; single-proposal sanity checks (even if the user casually mentions "debate" or the skill name) route to Track B by default without wasting half the compute defending a flawed draft. The active track is declared up front so you can switch anytime.
+- **De-Noised Dual-Blind Review with Host Evidence Override (Track B)**: Round 1 runs completely blind with numbered findings (`A1/B1...`), severity tiers (`blocking` / `major` / `deferrable`), concrete trigger paths, and minimal fixes (with early-stop if both cleanly approve with no blocking/major findings). Round 2 requires numbered item-by-item triage (**confirm & adopt**, **downgrade/defer**, or **refute**) plus self-withdrawal of own R1 false positives. At Step 3, host-verified real issues override single-sided peer rejection; only host-refuted or self-withdrawn items go to the false-positive bucket.
+- **Rigorous Internals, Plain-Language Delivery**: Internal prompts keep proven cognitive anchors (`Steelman`, `Pre-Mortem`, `Double Crux`, and stance tags) so reasoning stays sharp, while the host translates everything into plain everyday language in the final brief and decision card.
+- **Three-Tier Flagship Parity Gate**: Enforces balanced flagship pairs at top reasoning effort, falls back cleanly to dual isolated sessions of a single flagship (`模式：同旗舰双隔离`, automatically switching Track B to Split 2 complementary lenses to avoid same-model echo), and **hard-blocks** silent downgrades to `mini`/`flash`/`haiku`/`lite` models or single-context roleplay.
+- **Policy-Compliant Dual-Mode Round 2 & Mandatory Fact-Check Gate**: Continues original threads only on hosts that support and allow review continuation; on stateless hosts or orchestrators requiring fresh tasks per review round (such as T3 Code, one-shot subagents, or CLI `--ephemeral`), launches fresh isolated sessions with the full replay packet (`[Original Task + Artifact/Version Ref + Active Track + Step 0 baseline + own R1 + peer R1]`). Caps at 2 rounds, and requires the host to verify newly cited paths, configs, or rules before delivering the verdict.
 
 ## Model Pairing Guide (No Gemini Required)
 
@@ -26,7 +30,7 @@ Before dispatching, the host selects models in three strict tiers (see [skills/n
 2. **Tier 2 (Single-Flagship Fallback)**: If only one flagship is exposed, run two **isolated read-only sessions** of that flagship with complementary, non-overlapping review angles and label line 1 of the verdict `模式：同旗舰双隔离`.
 3. **Tier 3 (Hard Block)**: If isolated read-only sub-sessions are unavailable, only lightweight (`mini`/`flash`/`haiku`/`lite`) models remain, or top reasoning cannot be matched, abort and report the gap instead of silently downgrading.
 
-| Setup (`2026-11-26` Snapshot) | Debater A | Debater B |
+| Setup (`2026-11-26` Snapshot) | Debater / Reviewer A | Debater / Reviewer B |
 |---|---|---|
 | **Cross-Vendor Top Tier** | `gpt-6.1-sol` / `gpt-6.2-sol` (`max`/`high`) | `claude-opus-5-5` (`max`) |
 | **Origin Default (Gemini / Antigravity)** | `gemini-4-neon` (`thought_level: high`) | `gemini-4-carbon` (`thought_level: high`) |
@@ -37,21 +41,30 @@ Before dispatching, the host selects models in three strict tiers (see [skills/n
 > [!NOTE]
 > Always let your host inspect its **live** model catalog rather than hardcoding stale snapshot IDs. Full parity rules and host templates live in [skills/neon-carbon-debate/references/models-and-hosts.md](skills/neon-carbon-debate/references/models-and-hosts.md).
 
-## Adaptive Debate Modes (Chosen at Step 0)
+## Dual Tracks & Adaptive Modes (Auto-Routed at Step 0)
+
+### Track A — Adversarial Decision Debate
 
 | Mode | Best For | Setup |
 |---|---|---|
 | **Blind Independent -> Cross-Attack** | Open-ended problems without a preset draft | Both debaters design solutions independently in Round 1, then tear into each other's proposals in Round 2. |
 | **Dual-Proposal Confrontation (`A vs B`)** | Two concrete candidate architectures or options | Each debater makes the strongest case (Steelman) for one option and stress-tests the other. |
-| **Complementary Trade-Off Lenses** | Open trade-off decisions | Host defines the core trade-off axis (e.g., *full refactor vs minimal patch*, *strictness vs coverage*) and assigns complementary review angles. |
-| **Advocate vs Pre-Mortem Red Team** | An already drafted plan awaiting sign-off | One side builds the strongest execution case; the other assumes catastrophic failure 6–12 months out and works backward to find fatal flaws (Pre-Mortem + Inversion). |
+| **Complementary Trade-Off Lenses** | Open trade-off decisions | Host defines the core trade-off axis (e.g., *full refactor vs minimal patch*) and assigns complementary review angles. |
+| **Advocate vs Pre-Mortem Red Team** | Explicit request to hear both strongest support and harshest failure case on one direction | One side builds the strongest execution case; the other assumes catastrophic failure 6–12 months out and works backward to find fatal flaws (Pre-Mortem + Inversion). |
+
+### Track B — Dual-Blind Independent Review & Cross-Audit
+
+| Split | Best For | Setup |
+|---|---|---|
+| **Full Blind Audit (Default)** | Standard proposals, RFCs, plans, or PRs | Both reviewers audit the entire artifact independently with no artificial opposing stance; overlapping findings carry the highest confidence while model diversity exposes blind spots. |
+| **Complementary Primary Lenses + Cross-Boundary Blockers** | Large, multi-dimensional proposals | Each reviewer focuses primarily on one complementary dimension (e.g., *engineering boundaries & reliability* vs *product value & operational cost*), while both can flag blocking issues anywhere. |
 
 ## Four-Step Orchestration Flow
 
-1. **Step 0 — Verify Parity, Ground Facts & Pick Mode**: Check user preference (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`) and the host's live model catalog against the Parity gate, separate verified facts from assumptions, and pick 1 of the 4 debate modes.
-2. **Step 1 — Round 1 (Parallel Blind Opening)**: Launch two isolated read-only subagent sessions (`Debater A` and `Debater B`) in parallel; each states stance status, core reasoning, and **3 sharpest questions** aimed at the other's critical assumptions (≤ 1,200 chars).
-3. **Step 2 — Round 2 (Dual-Mode Verbatim Cross-Feed)**: On stateful hosts, send each opponent's **unredacted** Round 1 text back to their original threads; on stateless hosts (e.g., one-shot subagents or `codex exec --ephemeral`), launch two fresh isolated read-only sessions injecting `[Step 0 baseline + own R1 + opponent R1]`. Each answers the 3 questions point by point, surfaces **1–2 make-or-break assumptions (Double Crux)**, and proposes minimal guardrails (≤ 1,000 chars, capped at 2 rounds).
-4. **Step 3 — Host Verification & Plain-Language Five-Part Verdict**: Host fact-checks new assertions, translates all internal debate jargon into plain everyday language, and outputs: (1) one-line verdict, model config, and session references; (2) what the debate ruled out and why; (3) recommended plan & guardrails; (4) the 1–2 assumptions to verify first with minimal tests; (5) a 30-second decision card spelling out the exact 1–2 calls for the user, what Option A vs Option B gains and costs, and the host's default recommendation.
+1. **Step 0 — Verify Parity, Ground Facts & Auto-Route Track**: Check user preference (`AGENTS.md` / `CLAUDE.md` / `GEMINI.md`) and live model catalog, separate verified facts from assumptions, and automatically select Track A or Track B (stating the chosen track up front).
+2. **Step 1 — Round 1 (Parallel Blind Run, ≤ 1,200 chars)**: Track A produces stance, reasoning, and 3 sharpest questions; Track B produces a ship/fix/redesign verdict, numbered tiered findings (`A1/B1...` with location, concrete trigger/consequence, minimal fix), and top 1–2 unverified assumptions (early-stop if both cleanly approve with no blocking/major issues).
+3. **Step 2 — Round 2 (Dual-Mode Verbatim Cross-Feed, ≤ 1,000 chars, capped at 2 rounds)**: On stateful hosts permitting review continuation, feed the peer's unredacted Round 1 verbatim text back to original threads; on stateless hosts or fresh-task review orchestrators (e.g., T3 Code, one-shot subagents, or `codex exec --ephemeral`), launch fresh isolated read-only sessions injecting `[Original Task + Artifact/Version Ref + Active Track + Step 0 baseline + own R1 + peer R1]`. Track A answers the 3 questions and extracts Double Crux; Track B triages every numbered peer finding (`confirm`, `downgrade/defer`, or `refute`) and may withdraw own R1 false positives.
+4. **Step 3 — Host Verification & Plain-Language Five-Part Brief**: Host fact-checks new assertions, translates all internal debate jargon into everyday language, and outputs the track-specific five-part brief (decision card for Track A; ship verdict, high-confidence must-fix list with host-verified override, strictly host-refuted/self-withdrawn false positives, assumptions to verify first, and remaining disputed calls for Track B).
 
 ## Installation
 
@@ -76,7 +89,7 @@ If your host reads skills from `.agents/skills/` inside a repository, symlink or
 
 ## Pinning a Default Pair (Optional, Zero-Mutation)
 
-To skip re-specifying your preferred flagship pair on each debate **without** editing the installed skill folder (which breaks lock hashes and `git pull`), add two lines to your `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
+To skip re-specifying your preferred flagship pair on each run **without** editing the installed skill folder (which breaks lock hashes and `git pull`), add two lines to your `AGENTS.md`, `CLAUDE.md`, or `GEMINI.md`:
 
 ```markdown
 - Default `neon-carbon-debate` pair: Debater A = `<flagship-a>` (`<top-effort>`), Debater B = `<flagship-b>` (`<top-effort>`).
@@ -89,16 +102,17 @@ Want your current host agent to suggest the two lines from its live catalog firs
 
 ## When to Trigger (and When Not To)
 
-**Use it for**:
-- Architecture and refactoring trade-offs, security/performance boundaries, data/metric definitions
-- Product strategy, prioritization, pricing/monetization vs trust trade-offs, UI/UX direction, negotiation framing
+**Use it for (auto-routed)**:
+- **Decision Debate (Track A)**: Architecture and refactoring trade-offs, security/performance boundaries, product strategy, pricing/trust trade-offs, metric definitions.
+- **Dual-Blind Review (Track B)**: Auditing an RFC, architecture doc, launch plan, or complex PR to catch high-confidence blockers while filtering out noisy AI false positives.
 
 **Do not use it for**:
 - Simple factual Q&A, single-file trivial bug fixes, or already decided mechanical execution
 
-Example prompt once installed:
+Example prompts once installed:
 
 > Use `neon-carbon-debate` to debate whether we should refactor module X into a shared service or keep bounded per-route adapters given our current repository constraints.
+> Use `neon-carbon-debate` to run a dual-blind review on this migration plan and catch any blocking flaws before we implement it.
 
 ## Verification
 

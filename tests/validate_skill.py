@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate neon-carbon-debate repository structure, SKILL.md contract, and privacy hygiene."""
+"""Validate neon-carbon-debate repository structure, SKILL.md section contracts, and privacy hygiene."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ SKILL_DIR = ROOT / "skills" / "neon-carbon-debate"
 SKILL_PATH = SKILL_DIR / "SKILL.md"
 REFERENCE_PATH = SKILL_DIR / "references" / "models-and-hosts.md"
 
-MAX_SKILL_LINES = 90
+MAX_SKILL_LINES = 115
+MAX_SKILL_CHARS = 7500
 
 FORBIDDEN_SKILL_PATTERNS = [
     ("hardcoded_gemini_neon", re.compile(r"gemini-4-neon", re.IGNORECASE)),
@@ -31,9 +32,10 @@ REQUIRED_SKILL_MARKERS = [
     "辩手 A",
     "辩手 B",
     "模式：同旗舰双隔离",
+    "自动切分工 2",
     "硬阻断",
     "有状态宿主",
-    "无状态宿主",
+    "无状态或要求复审新开任务的宿主",
     "CONVERGED",
     "SHIFTED",
     "MAINTAINING_DISSENT",
@@ -43,6 +45,13 @@ REQUIRED_SKILL_MARKERS = [
     "双盲独立",
     "既定双案攻防",
     "正反权衡双视角",
+    "赛道 A",
+    "赛道 B",
+    "同方案双盲交叉审查",
+    "同题双盲全审",
+    "确认采纳",
+    "降级延后",
+    "反驳打掉",
     "Step 0",
     "Step 1",
     "Step 2",
@@ -50,6 +59,54 @@ REQUIRED_SKILL_MARKERS = [
     "事实纠偏闸门",
     "全程说人话",
     "需要你拍板的事",
+    "需要你拍板的争议项",
+]
+
+REQUIRED_SECTION_MARKERS = {
+    "Step 0": [
+        "同档铁律",
+        "客观事实基线",
+        "自动选定赛道与分工",
+    ],
+    "Step 1": [
+        "赛道 A",
+        "赛道 B",
+        "编号分级问题清单",
+        "直接通过",
+        "早停直接进入 Step 3",
+    ],
+    "Step 2": [
+        "原始任务",
+        "待审原件",
+        "当前赛道",
+        "赛道 A 输出 4 项",
+        "赛道 B 输出 4 项",
+        "按编号逐条复核对方 R1 清单",
+        "确认采纳",
+        "降级延后",
+        "反驳打掉",
+        "Double Crux",
+    ],
+    "Step 3": [
+        "强制事实纠偏闸门",
+        "全程说人话",
+        "赛道 A（方案决策辩论）",
+        "赛道 B（同方案双盲交叉审查）",
+        "经主控实证成立",
+        "主控实证覆盖单方误拒",
+        "仅收录经主控核验证伪或由提出方在 R2 主动撤回的条目",
+        "需要你拍板的事",
+        "需要你拍板的争议项",
+    ],
+}
+
+REQUIRED_REFERENCE_MARKERS = [
+    "Active Track",
+    "Original Task",
+    "Artifact",
+    "Track B",
+    "Cross-Audit Triage",
+    "Split 2",
 ]
 
 PRIVACY_PATTERNS = [
@@ -83,13 +140,24 @@ def parse_frontmatter(text: str) -> dict[str, str]:
     return fields
 
 
-def validate_skill() -> None:
-    if not SKILL_PATH.is_file():
-        raise AssertionError(f"Missing skill definition: {SKILL_PATH}")
-    content = SKILL_PATH.read_text(encoding="utf-8")
+def split_step_sections(content: str) -> dict[str, str]:
+    matches = list(re.finditer(r"^###\s+(Step\s+[0-3])\b.*$", content, re.MULTILINE))
+    sections: dict[str, str] = {}
+    for idx, match in enumerate(matches):
+        name = re.sub(r"\s+", " ", match.group(1).strip())
+        start = match.start()
+        end = matches[idx + 1].start() if idx + 1 < len(matches) else len(content)
+        sections[name] = content[start:end]
+    return sections
+
+
+def validate_skill_text(content: str) -> None:
     line_count = len(content.splitlines())
     if line_count > MAX_SKILL_LINES:
         raise AssertionError(f"SKILL.md exceeds {MAX_SKILL_LINES} lines ({line_count} lines)")
+    char_count = len(content)
+    if char_count > MAX_SKILL_CHARS:
+        raise AssertionError(f"SKILL.md exceeds {MAX_SKILL_CHARS} chars ({char_count} chars)")
 
     frontmatter = parse_frontmatter(content)
     if frontmatter.get("name") != "neon-carbon-debate":
@@ -109,6 +177,22 @@ def validate_skill() -> None:
     if missing:
         raise AssertionError(f"SKILL.md is missing required protocol markers: {missing}")
 
+    sections = split_step_sections(content)
+    for step_name, markers in REQUIRED_SECTION_MARKERS.items():
+        if step_name not in sections:
+            raise AssertionError(f"SKILL.md is missing required heading section: ### {step_name}")
+        sec_text = sections[step_name]
+        sec_missing = [m for m in markers if m not in sec_text]
+        if sec_missing:
+            raise AssertionError(f"SKILL.md section '{step_name}' is missing required markers: {sec_missing}")
+
+
+def validate_skill() -> None:
+    if not SKILL_PATH.is_file():
+        raise AssertionError(f"Missing skill definition: {SKILL_PATH}")
+    content = SKILL_PATH.read_text(encoding="utf-8")
+    validate_skill_text(content)
+
 
 def validate_references_and_repo() -> None:
     if not REFERENCE_PATH.is_file():
@@ -118,6 +202,19 @@ def validate_references_and_repo() -> None:
         raise AssertionError("references/models-and-hosts.md must declare 'Last Verified: YYYY-MM-DD'")
     if "non-normative" not in ref_text.lower():
         raise AssertionError("references/models-and-hosts.md must include an explicit non-normative snapshot warning")
+    ref_missing = [m for m in REQUIRED_REFERENCE_MARKERS if m not in ref_text]
+    if ref_missing:
+        raise AssertionError(f"references/models-and-hosts.md is missing dual-track replay markers: {ref_missing}")
+    if "call `t3_thread_send(" in ref_text:
+        raise AssertionError("references/models-and-hosts.md must not instruct Pattern A to force t3_thread_send on T3 reviews")
+
+    pattern_c_match = re.search(r"### Pattern C:[\s\S]*?(?=\n---|\Z)", ref_text)
+    if not pattern_c_match:
+        raise AssertionError("references/models-and-hosts.md is missing Pattern C section")
+    pattern_c = pattern_c_match.group(0)
+    for token in ("Original Task", "Active Track", "Track B Cross-Audit Triage"):
+        if token not in pattern_c:
+            raise AssertionError(f"references/models-and-hosts.md Pattern C is missing {token!r}")
 
     readme_en = ROOT / "README.md"
     readme_zh = ROOT / "README.zh-CN.md"
@@ -142,7 +239,7 @@ def validate_references_and_repo() -> None:
 
 def validate_privacy() -> None:
     for path in sorted(ROOT.rglob("*")):
-        if not path.is_file() or ".git" in path.parts:
+        if not path.is_file() or ".git" in path.parts or "__pycache__" in path.parts:
             continue
         if path.resolve() == Path(__file__).resolve():
             continue
