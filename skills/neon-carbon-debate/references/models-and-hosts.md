@@ -10,7 +10,7 @@ Last Verified: 2026-11-26
 Before starting Round 1, verify that `Debater A` and `Debater B` satisfy all three parity rules:
 
 1. **Equal Flagship Tier**: Both debaters must belong to the same top-capability flagship tier. Cross-vendor pairs maximize prior diversity; sibling flagships from the same vendor work well when only one subscription is active.
-2. **Matched Top Reasoning Effort**: Enable the highest reasoning/thinking setting on both sides (for example `max` or `thought_level: high`). Never pit a `high`/`max` flagship against a default-low or unreasoned run.
+2. **Matched High Reasoning Effort (No Unasked Extreme Tiers)**: Enable matched high reasoning/thinking settings on both sides (typically `max` or `thought_level: high`). Do **not** auto-escalate to extreme, ultra-expensive tiers (such as `ultra` or `ultrathink`) unless the user explicitly asks, and never pit a `high`/`max` flagship against a default-low or unreasoned run.
 3. **Strict Anti-Downgrade Gate (Hard Block)**:
    - If only **one** flagship model is available, auto-fallback to **two isolated read-only sessions of that same flagship** with complementary, non-overlapping review angles (in Track B, automatically switch to Split 2 — complementary primary lenses with cross-boundary blockers — to avoid same-model echo), and state `模式：同旗舰双隔离` on line 1 of the final verdict.
    - **Hard Block (fail loudly, never silently degrade)**: Stop and report the gap if the host cannot launch isolated read-only sub-sessions, only small/budget models (`mini`, `flash`, `haiku`, `lite`, etc.) are exposed, or symmetric top reasoning effort cannot be set. Never replace a missing peer with single-context self-roleplay.
