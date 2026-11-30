@@ -39,7 +39,7 @@ Before starting Round 1, verify that `Debater A` and `Debater B` satisfy all thr
 1. **Discover live models**: Call `orchestrator_capabilities` (with `search` if needed) to inspect live providers, model slugs, and effort options.
 2. **Round 1 (Parallel Async)**: Launch two parallel read-only `delegate_task(..., role="general", mode="async")` calls targeting `Debater A` and `Debater B` (each scoped to read-only exploration and analysis).
 3. **Round 2 (Policy-Compliant Dispatch)**: Read both full Round 1 outputs, then dispatch Round 2 in parallel:
-   - If the host's orchestration policy requires **a fresh delegated task per review/re-check** (e.g., T3 Code's fresh-delegate review rule), launch two fresh parallel read-only `delegate_task` calls injecting the complete replay packet (`[Original Task + Artifact/Version Ref + Active Track + Step 0 Baseline + Own R1 Verbatim + Peer R1 Verbatim + Track-Specific R2 Rules]`).
+   - If the host's orchestration policy requires **a fresh delegated task per review/re-check** (e.g., T3 Code's fresh-delegate review rule), launch two fresh parallel read-only `delegate_task` calls injecting the complete replay packet (`[Original Task + Artifact/Version Ref + Same-Version Visual Screenshots (if applicable) + Active Track + Step 0 Baseline + Own R1 Verbatim + Peer R1 Verbatim + Track-Specific R2 Rules]`).
    - Only on stateful orchestrators whose policy explicitly permits reusing the original child thread for Round 2, continue each original thread directly with the peer's unredacted Round 1 verbatim text.
 4. **Completion**: End turn after dispatching and wait for asynchronous completion events; never poll `task_status`.
 
@@ -50,8 +50,8 @@ Before starting Round 1, verify that `Debater A` and `Debater B` satisfy all thr
    - If the host supports **resuming a specific subagent execution by ID** with intact context and allows Round 2 continuation, send the peer's verbatim Round 1 output via resume.
    - If subagent tasks are **stateless / one-shot** (no continuation handle), launch **two fresh isolated read-only subagents** and explicitly inject the complete replay packet:
      ```text
-     [Original User Task + Artifact Content or Accessible Version/Path Ref]
-     + [Step 0 Shared Verified Fact Baseline + Active Track (Debate vs Dual-Blind Review)]
+     [Original User Task + Artifact Content or Accessible Version/Path Ref + Same-Version Visual Screenshots (if applicable)]
+     + [Step 0 Shared Verified Fact Baseline + Active Track (Debate vs Dual-Blind Review / Insight Mining)]
      + [Your Own Verbatim Round 1 Output]
      + [Peer's Unredacted Verbatim Round 1 Output]
      + [Round 2 Rules: Anti-Sycophancy, Steelman, Track A Rebuttals or Track B Numbered Cross-Audit Triage, Double Crux]
@@ -61,7 +61,7 @@ Before starting Round 1, verify that `Debater A` and `Debater B` satisfy all thr
 ### Pattern C: CLI Ephemeral Hosts (Verified Example: Codex CLI)
 1. **Discover available models/profiles**: Inspect configured profiles and model availability through the CLI's native settings or help/model output before launching.
 2. **Round 1**: Run two parallel read-only `codex exec --ephemeral` subprocesses with explicit read-only sandbox flags and model/effort configuration for `Debater A` and `Debater B`.
-3. **Round 2**: Because `--ephemeral` runs are stateless, start two fresh parallel read-only `codex exec --ephemeral` runs injecting `[Original Task + Artifact/Version Ref + Active Track + Step 0 Baseline + Own R1 Verbatim + Peer R1 Verbatim + Track A Rebuttals or Track B Cross-Audit Triage]` cleanly from saved stdout/temp transcripts, then clean up temporary outputs.
+3. **Round 2**: Because `--ephemeral` runs are stateless, start two fresh parallel read-only `codex exec --ephemeral` runs injecting `[Original Task + Artifact/Version Ref + Same-Version Visual Screenshots (if applicable) + Active Track + Step 0 Baseline + Own R1 Verbatim + Peer R1 Verbatim + Track A Rebuttals or Track B Cross-Audit Triage]` cleanly from saved stdout/temp transcripts, then clean up temporary outputs.
 
 ---
 

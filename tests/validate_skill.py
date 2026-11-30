@@ -67,18 +67,27 @@ REQUIRED_SECTION_MARKERS = {
     "Step 0": [
         "同档铁律",
         "客观事实基线",
-        "自动选定赛道与分工",
+        "防剧透铁律",
+        "对象＋版本",
+        "未做视觉实图核验（仅代码／结构审查）",
+        "锁死同一数据集、切片与口径",
     ],
     "Step 1": [
         "赛道 A",
         "赛道 B",
         "编号分级问题清单",
         "直接通过",
+        "资料深挖变体",
+        "已完成",
+        "零单方主观设计／分级分歧",
+        "零未核实前提",
+        "本次未做 Round 2 交叉复核",
         "早停直接进入 Step 3",
     ],
     "Step 2": [
         "原始任务",
         "待审原件",
+        "含同版实图路径",
         "当前赛道",
         "赛道 A 输出 4 项",
         "赛道 B 输出 4 项",
@@ -86,15 +95,23 @@ REQUIRED_SECTION_MARKERS = {
         "确认采纳",
         "降级延后",
         "反驳打掉",
+        "证实",
+        "限缩",
+        "否定",
         "Double Crux",
     ],
     "Step 3": [
         "强制事实纠偏闸门",
         "全程说人话",
+        "禁静默删除、禁凑字数",
+        "其余核验",
         "赛道 A（方案决策辩论）",
-        "赛道 B（同方案双盲交叉审查）",
+        "② **推荐做法与防踩坑底线**",
+        "③ **辩论后推翻了什么**",
+        "赛道 B（同方案双盲交叉审查／资料深挖）",
         "经主控实证成立",
         "主控实证覆盖单方误拒",
+        "经证据支持的发现与反常样本",
         "仅收录经主控核验证伪或由提出方在 R2 主动撤回的条目",
         "需要你拍板的事",
         "需要你拍板的争议项",
@@ -105,6 +122,7 @@ REQUIRED_REFERENCE_MARKERS = [
     "Active Track",
     "Original Task",
     "Artifact",
+    "Same-Version Visual Screenshots",
     "Track B",
     "Cross-Audit Triage",
     "Split 2",
@@ -187,6 +205,18 @@ def validate_skill_text(content: str) -> None:
         if sec_missing:
             raise AssertionError(f"SKILL.md section '{step_name}' is missing required markers: {sec_missing}")
 
+    step1 = sections["Step 1"]
+    if "可早停直接进入 Step 3" not in step1 or "双方放行判断一致" not in step1:
+        raise AssertionError("SKILL.md Step 1 Track B early-stop must require matched verdict and objective verification")
+
+    step3 = sections["Step 3"]
+    if "亲自只读验证" not in step3:
+        raise AssertionError("SKILL.md Step 3 must retain mandatory host read-only verification")
+    track_a_pos_plan = step3.find("② **推荐做法与防踩坑底线**")
+    track_a_pos_elim = step3.find("③ **辩论后推翻了什么**")
+    if track_a_pos_plan == -1 or track_a_pos_elim == -1 or track_a_pos_plan > track_a_pos_elim:
+        raise AssertionError("SKILL.md Step 3 Track A must keep recommended plan at required slot ② before eliminated items ③")
+
 
 def validate_skill() -> None:
     if not SKILL_PATH.is_file():
@@ -213,7 +243,7 @@ def validate_references_and_repo() -> None:
     if not pattern_c_match:
         raise AssertionError("references/models-and-hosts.md is missing Pattern C section")
     pattern_c = pattern_c_match.group(0)
-    for token in ("Original Task", "Active Track", "Track B Cross-Audit Triage"):
+    for token in ("Original Task", "Same-Version Visual Screenshots", "Active Track", "Track B Cross-Audit Triage"):
         if token not in pattern_c:
             raise AssertionError(f"references/models-and-hosts.md Pattern C is missing {token!r}")
 
